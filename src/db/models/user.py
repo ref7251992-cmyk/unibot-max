@@ -8,7 +8,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, String, func
+from sqlalchemy import BigInteger, DateTime, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import override
 
@@ -114,6 +114,9 @@ class User(Base):
     registration_bonus_granted: Mapped[bool] = mapped_column(
         default=False, nullable=False
     )
+
+    # Заметка администратора — произвольный комментарий, видимый только в админке
+    admin_note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Связь с сообщениями (история диалогов)
     # back_populates — двусторонняя связь с Message.user
