@@ -392,6 +392,14 @@ def get_command_registry() -> CommandRegistry:
         requires_legal=True,
     )
 
+    # /generate — генерация описаний товаров для маркетплейсов
+    _registry.register(
+        name="generate",
+        router_factory=lambda: __import__(
+            "src.bot.handlers.generate", fromlist=["router"]
+        ).router,
+    )
+
     # /error — тестирование системы отслеживания ошибок (только для разработки)
     _registry.register(
         name="error",

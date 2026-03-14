@@ -18,10 +18,12 @@
 from src.services.generation.base import BaseGenerationService, GenerationResult
 from src.services.generation.chat import ChatGenerationService
 from src.services.generation.image import ImageGenerationService
+from src.services.generation.product_description import ProductDescriptionService
 
 __all__ = [
     "BaseGenerationService",
     "ChatGenerationService",
     "GenerationResult",
     "ImageGenerationService",
+    "ProductDescriptionService",
 ]
