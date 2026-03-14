@@ -319,12 +319,14 @@ async def handle_user_prompt(
 
             await processing_msg.delete()
             # Обрабатывает как HTTP URL, так и data URL (base64)
+            # Увеличенный таймаут — base64-изображения от AI могут весить несколько МБ
             try:
                 await message.answer_photo(
                     photo=create_input_file_from_url(result.content),
                     caption=l10n.get(
                         "edit_completed", model_key=model_key, prompt=message.text[:200]
                     ),
+                    request_timeout=120,
                 )
             except Exception:
                 # Логируем ошибку отправки изображения с полным traceback

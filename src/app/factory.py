@@ -10,10 +10,8 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from starlette.middleware.sessions import SessionMiddleware
 
 from src.admin import setup_admin
-from src.admin.auth import get_admin_secret_key
 from src.api.admin import router as admin_router
 from src.api.health import router as health_router
 from src.api.root import router as root_router
@@ -70,17 +68,9 @@ def create_app() -> FastAPI:
 
     # Подключаем админку (если настроена)
     # Админка доступна по адресу /admin если заданы ADMIN__USERNAME и ADMIN__PASSWORD
+    # SQLAdmin сам добавляет SessionMiddleware на главное приложение,
+    # поэтому сессии доступны и в /admin, и в /api/admin/* роутах.
     setup_admin(app)
-
-    # Добавляем SessionMiddleware для работы сессий во всех роутах.
-    # Это нужно для аутентификации admin API эндпоинтов через те же сессии,
-    # что использует SQLAdmin (/admin).
-    # secret_key берём из настроек админки — тот же, что используется для SQLAdmin.
-    if settings.admin.is_enabled:
-        app.add_middleware(
-            SessionMiddleware,
-            secret_key=get_admin_secret_key(),
-        )
 
     # Подключаем API роутеры
     # Admin API: /api/admin/payments/{id}/refund

@@ -233,6 +233,7 @@ async def handle_user_prompt(
 
         # Отправляем изображение пользователю
         # create_input_file_from_url обрабатывает как HTTP URL, так и data URL (base64)
+        # Увеличенный таймаут — base64-изображения от AI могут весить несколько МБ
         try:
             photo = create_input_file_from_url(image_url)
             await message.answer_photo(
@@ -242,6 +243,7 @@ async def handle_user_prompt(
                     model_key=model_key,
                     prompt=message.text[:200],
                 ),
+                request_timeout=120,
             )
         except Exception:
             # Логируем ошибку отправки изображения с полным traceback
