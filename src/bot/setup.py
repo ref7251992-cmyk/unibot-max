@@ -24,6 +24,7 @@ from src.bot.middleware import (
     GenerationCooldownMiddleware,
     LegalConsentMiddleware,
     PrivateChatMiddleware,
+    create_ban_check_middleware,
     create_language_middleware,
 )
 from src.config.yaml_config import YamlConfig
@@ -50,9 +51,10 @@ def setup_middlewares(
     Порядок регистрации важен:
     1. PrivateChatMiddleware — фильтрует сообщения только из личных чатов (ПЕРВЫЙ!)
     2. LanguageMiddleware — определяет язык пользователя
-    3. ChannelSubscriptionMiddleware — проверяет подписку на канал (требует l10n)
-    4. LegalConsentMiddleware — проверяет согласие с юр. документами (требует l10n)
-    5. GenerationCooldownMiddleware — контролирует cooldown между генерациями
+    3. BanCheckMiddleware — блокирует забаненных пользователей (требует l10n)
+    4. ChannelSubscriptionMiddleware — проверяет подписку на канал (требует l10n)
+    5. LegalConsentMiddleware — проверяет согласие с юр. документами (требует l10n)
+    6. GenerationCooldownMiddleware — контролирует cooldown между генерациями
 
     Args:
         dp: Диспетчер aiogram.
@@ -76,6 +78,13 @@ def setup_middlewares(
     dp.message.middleware(language_middleware)
     dp.callback_query.middleware(language_middleware)
     registered_middlewares.append("LanguageMiddleware")
+
+    # BanCheckMiddleware — блокирует забаненных пользователей
+    # Стоит после LanguageMiddleware, чтобы сообщение о бане было локализовано
+    ban_check_middleware = create_ban_check_middleware()
+    dp.message.middleware(ban_check_middleware)
+    dp.callback_query.middleware(ban_check_middleware)
+    registered_middlewares.append("BanCheckMiddleware")
 
     # ChannelSubscriptionMiddleware — проверяет подписку на обязательный канал
     # Регистрируем только если задан CHANNEL__REQUIRED_ID
