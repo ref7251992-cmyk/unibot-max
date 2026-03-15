@@ -71,10 +71,11 @@ models:
       input_tokens_rub_per_1k: 0.005   # ₽5 за 1M токенов = ₽0.005 за 1k
       output_tokens_rub_per_1k: 0.040  # ₽40 за 1M токенов = ₽0.040 за 1k
     params:
-      # Максимальное количество токенов в ответе.
-      # 4096 — достаточно для развёрнутых ответов.
-      # GPT-5 Nano поддерживает до 400K токенов контекста.
-      max_tokens: 4096
+      # GPT-5 Nano — reasoning-модель: сначала «думает», потом отвечает.
+      # max_tokens — общий бюджет на reasoning + ответ.
+      # При 4096 модель тратит всё на reasoning и content=null.
+      # 16384 даёт достаточно места для рассуждений и развёрнутого ответа.
+      max_tokens: 16384
       # Температура генерации (0.0 - 2.0).
       # 0.7 — баланс между креативностью и точностью.
       temperature: 0.7
@@ -94,7 +95,8 @@ models:
       input_tokens_rub_per_1k: 0.177   # ₽177 за 1M токенов = ₽0.177 за 1k
       output_tokens_rub_per_1k: 1.423  # ₽1423 за 1M токенов = ₽1.423 за 1k
     params:
-      max_tokens: 4096
+      # GPT-5.2 — reasoning-модель, бюджет на reasoning + ответ.
+      max_tokens: 16384
       temperature: 0.7
 
   deepseek-chat-v3-1:
