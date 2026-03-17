@@ -19,6 +19,7 @@ from src.services.generation.base import BaseGenerationService, GenerationResult
 from src.services.generation.chat import ChatGenerationService
 from src.services.generation.image import ImageGenerationService
 from src.services.generation.product_description import ProductDescriptionService
+from src.services.generation.transcription import TranscriptionService
 
 __all__ = [
     "BaseGenerationService",
@@ -26,4 +27,5 @@ __all__ = [
     "GenerationResult",
     "ImageGenerationService",
     "ProductDescriptionService",
+    "TranscriptionService",
 ]

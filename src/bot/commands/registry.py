@@ -400,6 +400,14 @@ def get_command_registry() -> CommandRegistry:
         ).router,
     )
 
+    # /transcribe — расшифровка аудио/видео в текст
+    _registry.register(
+        name="transcribe",
+        router_factory=lambda: __import__(
+            "src.bot.handlers.transcribe", fromlist=["router"]
+        ).router,
+    )
+
     # /error — тестирование системы отслеживания ошибок (только для разработки)
     _registry.register(
         name="error",

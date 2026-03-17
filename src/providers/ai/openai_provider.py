@@ -814,20 +814,26 @@ class OpenAIAdapter(BaseProviderAdapter):
         model_id: str,
         **kwargs: Any,
     ) -> GenerationResult:
-        """Распознавание речи через Speech-to-Text API.
+        """Распознавание речи через Chat Completions с input_audio.
+
+        RouterAI (и другие OpenAI-совместимые провайдеры) могут не поддерживать
+        стандартный endpoint /audio/transcriptions. Поэтому аудио отправляется
+        через Chat Completions как input_audio — это работает для моделей
+        с поддержкой аудио (Gemini, GPT-4o и др.).
 
         Args:
             model_id: ID модели в формате owner/model.
             **kwargs:
                 - audio_data: bytes — аудиоданные для распознавания.
-                - audio_file: путь к файлу (альтернатива audio_data).
-                - language: Язык аудио (опционально, автоопределение).
+                - audio_format: str — формат аудио (ogg, mp3, wav и т.д.).
 
         Returns:
             GenerationResult с распознанным текстом.
         """
-        audio_data = kwargs.get("audio_data")
-        language = kwargs.get("language")
+        import base64
+
+        audio_data: bytes | None = kwargs.get("audio_data")
+        audio_format: str = kwargs.get("audio_format", "ogg")
 
         if not audio_data:
             raise GenerationError(
@@ -838,31 +844,54 @@ class OpenAIAdapter(BaseProviderAdapter):
             )
 
         logger.debug(
-            "OpenAI STT: model=%s, audio_size=%d bytes",
+            "STT через Chat Completions: model=%s, audio_size=%d bytes, format=%s",
             model_id,
             len(audio_data),
+            audio_format,
         )
 
-        # OpenAI SDK ожидает file-like object
-        # Создаём tuple (filename, bytes, content_type)
-        audio_file: tuple[str, bytes, str] = ("audio.ogg", audio_data, "audio/ogg")
+        base64_audio = base64.b64encode(audio_data).decode("utf-8")
 
-        # Формируем параметры запроса
-        # language передаём только если он указан явно
-        create_kwargs: dict[str, Any] = {
-            "model": model_id,
-            "file": audio_file,
-        }
-        if language:
-            create_kwargs["language"] = language
+        messages: list[dict[str, Any]] = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            "Расшифруй это аудио. "
+                            "Верни ТОЛЬКО текст расшифровки, "
+                            "без пояснений, заголовков и комментариев."
+                        ),
+                    },
+                    {
+                        "type": "input_audio",
+                        "input_audio": {
+                            "data": base64_audio,
+                            "format": audio_format,
+                        },
+                    },
+                ],
+            }
+        ]
 
-        transcription = await self._client.audio.transcriptions.create(
-            **create_kwargs,
+        response = await self._client.chat.completions.create(
+            model=model_id,
+            messages=messages,  # type: ignore[arg-type]
         )
 
-        text = transcription.text
+        choice = response.choices[0] if response.choices else None
+        if not choice:
+            logger.warning(
+                "STT вернул пустой choices: model=%s, response_id=%s",
+                model_id,
+                response.id,
+            )
+            text = ""
+        else:
+            text = choice.message.content or ""
 
-        logger.debug("OpenAI STT завершён: text_length=%d", len(text))
+        logger.debug("STT завершён: text_length=%d", len(text))
 
         return GenerationResult(
             status=GenerationStatus.SUCCESS,

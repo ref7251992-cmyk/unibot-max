@@ -237,6 +237,19 @@ models:
     params:
       max_tokens: 4096
 
+  # STT — распознавание речи (аудио/видео → текст)
+  # RouterAI не поддерживает /audio/transcriptions (Whisper).
+  # Вместо этого аудио отправляется через Chat Completions с input_audio.
+  gemini-2.5-flash-stt:
+    provider: routerai
+    model_id: google/gemini-2.5-flash
+    generation_type: stt
+    price_tokens: 5
+    display_name: "Gemini Flash (STT)"
+    description: "Расшифровка речи через Gemini 2.5 Flash. Аудио и видео."
+    cost:
+      per_request_rub: 0.50
+
 
 # ==============================================================================
 # ТАЙМАУТЫ ГЕНЕРАЦИИ
@@ -257,6 +270,7 @@ generation_timeouts:
   chat: 60         # Текстовые ответы (GPT-5, DeepSeek и аналоги)
   image: 180       # Генерация изображений (GPT-5 Image, Gemini)
   image_edit: 180  # Редактирование изображений
+  stt: 120         # Распознавание речи (аудио может быть длинным)
 
 
 # ==============================================================================
@@ -465,6 +479,15 @@ commands:
     menu_description:
       ru: "📦 Описание товара"
       en: "📦 Product description"
+
+  # /transcribe — расшифровка аудио и видео в текст
+  # Принимает голосовые сообщения, аудио, видео и видеокружки.
+  transcribe:
+    enabled: true
+    show_in_menu: true
+    menu_description:
+      ru: "🎙️ Расшифровка аудио/видео"
+      en: "🎙️ Audio/video transcription"
 
   # /error — тестирование системы отслеживания ошибок
   # Команда для разработчиков — генерирует тестовую ошибку.
