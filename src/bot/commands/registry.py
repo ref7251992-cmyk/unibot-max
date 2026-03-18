@@ -408,6 +408,14 @@ def get_command_registry() -> CommandRegistry:
         ).router,
     )
 
+    # /face_swap — замена лица на изображении
+    _registry.register(
+        name="face_swap",
+        router_factory=lambda: __import__(
+            "src.bot.handlers.face_swap", fromlist=["router"]
+        ).router,
+    )
+
     # /error — тестирование системы отслеживания ошибок (только для разработки)
     _registry.register(
         name="error",

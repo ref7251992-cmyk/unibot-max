@@ -46,6 +46,7 @@ SUPPORTED_GENERATION_TYPES = frozenset(
         GenerationType.IMAGE_EDIT,
         GenerationType.TTS,
         GenerationType.STT,
+        GenerationType.FACE_SWAP,
     }
 )
 
@@ -201,6 +202,8 @@ class OpenAIAdapter(BaseProviderAdapter):
                 return await self._generate_tts(model_id, prompt, **kwargs)
             elif generation_type == GenerationType.STT:
                 return await self._generate_stt(model_id, **kwargs)
+            elif generation_type == GenerationType.FACE_SWAP:
+                return await self._generate_face_swap(model_id, **kwargs)
             else:
                 raise GenerationError(
                     f"Неизвестный тип генерации: {generation_type}",
@@ -750,6 +753,134 @@ class OpenAIAdapter(BaseProviderAdapter):
 
         logger.debug(
             "OpenAI Image Edit завершён: image_url_length=%d, tokens=%s",
+            len(image_url),
+            usage,
+        )
+
+        return GenerationResult(
+            status=GenerationStatus.SUCCESS,
+            content=image_url,
+            usage=usage,
+            raw_response={"id": response.id, "model": response.model},
+        )
+
+    async def _generate_face_swap(
+        self,
+        model_id: str,
+        **kwargs: Any,
+    ) -> GenerationResult:
+        """Замена лица через мультимодальный Chat Completions API.
+
+        Отправляет два изображения (целевое + лицо-источник) вместе с промптом,
+        который инструктирует модель заменить лицо на целевом изображении.
+
+        Args:
+            model_id: ID модели (должна поддерживать vision + генерацию изображений).
+            **kwargs:
+                - target_image: bytes — изображение, на котором будет заменено лицо.
+                - source_face: bytes — изображение с лицом-источником.
+                - max_tokens: int — максимум токенов в ответе (по умолчанию 4096).
+
+        Returns:
+            GenerationResult с URL изображения с заменённым лицом.
+        """
+        import base64
+
+        target_image: bytes | None = kwargs.get("target_image")
+        source_face: bytes | None = kwargs.get("source_face")
+        max_tokens: int = kwargs.get("max_tokens", 4096)
+
+        if not target_image or not source_face:
+            raise GenerationError(
+                "Для замены лица необходимы target_image и source_face",
+                provider=self.provider_name,
+                model_id=model_id,
+                is_retryable=False,
+            )
+
+        target_b64 = base64.b64encode(target_image).decode("utf-8")
+        source_b64 = base64.b64encode(source_face).decode("utf-8")
+
+        logger.debug(
+            "Face Swap: model=%s, target=%d bytes, source=%d bytes",
+            model_id,
+            len(target_image),
+            len(source_face),
+        )
+
+        face_swap_prompt = (
+            "Replace the face in the FIRST image with the face "
+            "from the SECOND image. "
+            "Keep the original body, pose, lighting, background, "
+            "and clothing from the first image. "
+            "Only change the face. The result must look "
+            "photorealistic and natural. "
+            "Match skin tone and lighting. "
+            "Return ONLY the edited image, no text."
+        )
+
+        messages: list[ChatCompletionMessageParam] = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/jpeg;base64,{target_b64}",
+                        },
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/jpeg;base64,{source_b64}",
+                        },
+                    },
+                    {
+                        "type": "text",
+                        "text": face_swap_prompt,
+                    },
+                ],
+            }
+        ]
+
+        extra_body = {}
+        if self._uses_chat_completions_for_images():
+            extra_body["modalities"] = ["image", "text"]
+
+        response = await self._client.chat.completions.create(
+            model=model_id,
+            messages=messages,
+            max_tokens=max_tokens,
+            extra_body=extra_body or None,
+        )
+
+        message = response.choices[0].message
+        image_url = self._extract_image_from_message(message)
+
+        if not image_url:
+            content = message.content or ""
+            logger.warning(
+                "Face swap: изображение не найдено в ответе, content='%s'",
+                content[:200] if content else "(пусто)",
+            )
+            raise GenerationError(
+                "Модель не сгенерировала изображение с заменённым лицом. "
+                "Попробуйте другие фотографии.",
+                provider=self.provider_name,
+                model_id=model_id,
+                is_retryable=True,
+            )
+
+        usage = {}
+        if response.usage:
+            usage = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens,
+            }
+
+        logger.debug(
+            "Face Swap завершён: image_url_length=%d, tokens=%s",
             len(image_url),
             usage,
         )

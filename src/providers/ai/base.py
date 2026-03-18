@@ -51,6 +51,11 @@ class GenerationType(StrEnum):
     # Использует мультимодальный Chat API с изображением в input
     IMAGE_EDIT = "image_edit"
 
+    # Замена лица на изображении (Replicate face-swap)
+    # Вход: целевое изображение + исходное лицо
+    # Выход: URL изображения с заменённым лицом
+    FACE_SWAP = "face_swap"
+
 
 class GenerationStatus(StrEnum):
     """Статус генерации.
