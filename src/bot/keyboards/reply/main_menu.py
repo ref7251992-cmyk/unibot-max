@@ -4,10 +4,11 @@
 Кнопки определяются в секции main_menu конфига (config.yaml).
 
 Поведение в Telegram:
-- is_persistent=True — клавиатура не исчезает, показывает иконку
-  для сворачивания/разворачивания справа от поля ввода
 - resize_keyboard=True — компактный размер кнопок
-- При наборе текста клавиатура автоматически сворачивается
+- is_persistent=False — клавиатуру можно свернуть/развернуть
+  через иконку клавиатуры справа от поля ввода
+- one_time_keyboard=False (по умолчанию) — клавиатура остаётся
+  после нажатия кнопки
 """
 
 from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
@@ -52,5 +53,4 @@ def create_main_menu_keyboard(config: MainMenuConfig) -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=rows,
         resize_keyboard=True,
-        is_persistent=True,
     )
