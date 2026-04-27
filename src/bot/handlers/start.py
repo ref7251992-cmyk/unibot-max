@@ -18,6 +18,7 @@ from aiogram import Router
 from aiogram.filters import CommandStart
 from aiogram.types import FSInputFile, Message, ReplyKeyboardRemove
 
+from src.bot.keyboards.reply.main_menu import create_main_menu_keyboard
 from src.bot.static import WELCOME_IMAGE
 from src.config.yaml_config import yaml_config
 from src.db.base import DatabaseSession
@@ -222,23 +223,25 @@ async def cmd_start(message: Message, l10n: Localization) -> None:
             # оно будет показано после согласия
             return
 
+    # Клавиатура: постоянное меню (если включено) или очистка старой клавиатуры
+    menu_config = yaml_config.main_menu
+    reply_markup = (
+        create_main_menu_keyboard(menu_config)
+        if menu_config.enabled and menu_config.buttons
+        else ReplyKeyboardRemove()
+    )
+
     # Отправляем приветственное сообщение с картинкой на языке пользователя
-    # Если файл welcome.jpg существует — отправляем фото с подписью,
-    # иначе — только текстовое сообщение.
-    #
-    # ВАЖНО: Используем ReplyKeyboardRemove для очистки reply keyboard.
-    # Это гарантирует, что при перезапуске бота не будет висеть устаревшая
-    # клавиатура от предыдущей версии бота.
     if WELCOME_IMAGE.exists():
         await message.answer_photo(
             photo=FSInputFile(WELCOME_IMAGE),
             caption=l10n.get("start_message"),
-            reply_markup=ReplyKeyboardRemove(),
+            reply_markup=reply_markup,
         )
     else:
         await message.answer(
             l10n.get("start_message"),
-            reply_markup=ReplyKeyboardRemove(),
+            reply_markup=reply_markup,
         )
 
     # Если начислен бонус — уведомляем пользователя

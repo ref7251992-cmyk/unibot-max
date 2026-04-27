@@ -5,25 +5,31 @@
 Структура:
     keyboards/
     ├── __init__.py          # Этот файл (экспорты)
-    └── inline/              # Inline-клавиатуры (кнопки под сообщениями)
-        ├── models.py        # Выбор AI-модели
-        └── language.py      # Выбор языка
+    ├── inline/              # Inline-клавиатуры (кнопки под сообщениями)
+    │   ├── models.py        # Выбор AI-модели
+    │   └── language.py      # Выбор языка
+    └── reply/               # Reply-клавиатуры (кнопки под полем ввода)
+        └── main_menu.py     # Постоянное меню с кнопками действий
 
 Примеры использования:
     # Импорт из корня keyboards (рекомендуется)
     from src.bot.keyboards import create_model_selection_keyboard
     from src.bot.keyboards import create_language_keyboard
+    from src.bot.keyboards import create_main_menu_keyboard
 
-    # Импорт напрямую из inline (альтернативный вариант)
+    # Импорт напрямую из подмодуля (альтернативный вариант)
     from src.bot.keyboards.inline import create_model_selection_keyboard
+    from src.bot.keyboards.reply import create_main_menu_keyboard
 """
 
 from src.bot.keyboards.inline import (
     create_language_keyboard,
     create_model_selection_keyboard,
 )
+from src.bot.keyboards.reply import create_main_menu_keyboard
 
 __all__ = [
     "create_language_keyboard",
+    "create_main_menu_keyboard",
     "create_model_selection_keyboard",
 ]

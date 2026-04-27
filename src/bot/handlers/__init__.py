@@ -116,7 +116,18 @@ def get_main_router(commands_config: CommandsConfig | None = None) -> Router:
     for cmd_router in routers:
         router.include_router(cmd_router)
 
-    # ШАГ 2: Подключаем FSM routers для модулей с FSM (низкий приоритет)
+    # ШАГ 2: Подключаем роутер главного меню (кнопки под полем ввода)
+    # Регистрируется ПОСЛЕ command routers (команды приоритетнее),
+    # но ПЕРЕД FSM routers (кнопки меню не должны попадать в FSM).
+    from src.config.yaml_config import yaml_config as _yaml_config
+
+    if _yaml_config.main_menu.enabled and _yaml_config.main_menu.buttons:
+        from src.bot.handlers.main_menu import router as main_menu_router
+
+        router.include_router(main_menu_router)
+        logger.debug("Роутер главного меню подключён")
+
+    # ШАГ 3: Подключаем FSM routers для модулей с FSM (низкий приоритет)
     # FSM роутеры регистрируются ПОСЛЕ всех команд, чтобы команды
     # обрабатывались первыми в любом FSM состоянии.
     for module_name in FSM_MODULES:
@@ -138,7 +149,7 @@ def get_main_router(commands_config: CommandsConfig | None = None) -> Router:
                 e,
             )
 
-    # ШАГ 3: Channel subscription fallback router (если проверка подписки включена)
+    # ШАГ 4: Channel subscription fallback router (если проверка подписки включена)
     # Этот handler обрабатывает callback "check_channel_sub"
     # если middleware его пропустил. Подключается перед fallback.
     from src.config.settings import settings
@@ -151,7 +162,7 @@ def get_main_router(commands_config: CommandsConfig | None = None) -> Router:
         router.include_router(channel_subscription_router)
         logger.debug("Channel subscription fallback router подключён")
 
-    # ШАГ 4: Fallback-роутер подключается ПОСЛЕДНИМ
+    # ШАГ 5: Fallback-роутер подключается ПОСЛЕДНИМ
     # Он обрабатывает неизвестные команды, которые не были обработаны выше.
     from src.bot.handlers.fallback import router as fallback_router
 

@@ -888,6 +888,73 @@ class PaymentsConfig(BaseModel):
     )
 
 
+class MainMenuButtonConfig(BaseModel):
+    """Конфигурация одной кнопки главного меню.
+
+    Каждая кнопка отображается в ReplyKeyboardMarkup под полем ввода.
+    При нажатии отправляет текст кнопки как сообщение,
+    handler маппит текст на соответствующую команду бота.
+
+    Attributes:
+        text: Текст кнопки (с эмодзи). Отображается пользователю.
+        command: Имя команды бота, которая вызывается при нажатии
+            (start, chatgpt, imagine, balance, settings, и т.д.)
+    """
+
+    text: str = Field(description="Текст кнопки (с эмодзи)")
+    command: str = Field(description="Команда бота для вызова при нажатии")
+
+
+class MainMenuConfig(BaseModel):
+    """Конфигурация постоянного меню (ReplyKeyboardMarkup).
+
+    Меню отображается под полем ввода сообщения в Telegram.
+    Сворачивается в иконку при наборе текста (is_persistent=True).
+
+    Attributes:
+        enabled: Включено ли постоянное меню.
+        buttons: Список кнопок меню в порядке отображения.
+        columns: Количество кнопок в одной строке.
+    """
+
+    enabled: bool = Field(
+        default=False,
+        description="Включить постоянное меню с кнопками под полем ввода",
+    )
+    buttons: list[MainMenuButtonConfig] = Field(
+        default_factory=list,
+        description="Список кнопок меню",
+    )
+    columns: int = Field(
+        default=2,
+        ge=1,
+        le=4,
+        description="Количество кнопок в одной строке (1-4)",
+    )
+
+    def get_button_texts(self) -> list[str]:
+        """Получить список текстов всех кнопок.
+
+        Returns:
+            Список текстов кнопок для фильтрации сообщений.
+        """
+        return [btn.text for btn in self.buttons]
+
+    def get_command_by_text(self, text: str) -> str | None:
+        """Найти команду по тексту кнопки.
+
+        Args:
+            text: Текст нажатой кнопки.
+
+        Returns:
+            Имя команды или None если кнопка не найдена.
+        """
+        for btn in self.buttons:
+            if btn.text == text:
+                return btn.command
+        return None
+
+
 class CommandConfig(BaseModel):
     """Конфигурация одной команды бота.
 
@@ -1103,6 +1170,10 @@ class YamlConfig(BaseModel):
     commands: CommandsConfig = Field(
         default_factory=CommandsConfig,
         description="Конфигурация команд бота (включение/выключение, меню)",
+    )
+    main_menu: MainMenuConfig = Field(
+        default_factory=MainMenuConfig,
+        description="Постоянное меню с кнопками под полем ввода (ReplyKeyboardMarkup)",
     )
 
     @field_validator("models", mode="before")

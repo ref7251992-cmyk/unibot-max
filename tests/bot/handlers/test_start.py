@@ -637,20 +637,32 @@ async def test_cmd_start_no_bonus_notification_if_zero(
 
 
 @pytest.mark.asyncio
-async def test_cmd_start_sends_reply_keyboard_remove(
+async def test_cmd_start_sends_main_menu_keyboard(
     mock_message: MagicMock,
     mock_l10n_ru: MagicMock,
 ) -> None:
-    """Тест: /start отправляет ReplyKeyboardRemove для очистки старой клавиатуры.
+    """Тест: /start отправляет ReplyKeyboardMarkup с кнопками меню.
 
-    ВАЖНО: ReplyKeyboardRemove гарантирует, что при перезапуске бота не будет
-    висеть устаревшая reply keyboard от предыдущей версии бота.
+    Когда main_menu включено в конфиге, пользователь видит
+    постоянную клавиатуру с кнопками действий.
     """
-    from aiogram.types import ReplyKeyboardRemove
+    from aiogram.types import ReplyKeyboardMarkup
+
+    from src.config.yaml_config import MainMenuButtonConfig, MainMenuConfig
 
     # Мокируем legal config — отключаем проверку согласия
     mock_legal_config = MagicMock()
     mock_legal_config.enabled = False
+
+    # Конфиг главного меню с кнопками
+    menu_config = MainMenuConfig(
+        enabled=True,
+        buttons=[
+            MainMenuButtonConfig(text="📝 Тест", command="chatgpt"),
+            MainMenuButtonConfig(text="🎨 Тест2", command="imagine"),
+        ],
+        columns=2,
+    )
 
     with (
         patch("src.bot.handlers.start.DatabaseSession") as mock_session_cls,
@@ -661,6 +673,7 @@ async def test_cmd_start_sends_reply_keyboard_remove(
         patch("src.bot.handlers.start.yaml_config") as mock_yaml_config,
     ):
         mock_yaml_config.legal = mock_legal_config
+        mock_yaml_config.main_menu = menu_config
 
         mock_session = AsyncMock()
         mock_session_cls.return_value.__aenter__.return_value = mock_session
@@ -681,24 +694,35 @@ async def test_cmd_start_sends_reply_keyboard_remove(
 
         await cmd_start(mock_message, mock_l10n_ru)
 
-    # Проверяем что был вызов answer_photo с ReplyKeyboardRemove
+    # Проверяем что был вызов answer_photo с ReplyKeyboardMarkup
     mock_message.answer_photo.assert_called_once()
     call_kwargs = mock_message.answer_photo.call_args[1]
     assert "reply_markup" in call_kwargs
-    assert isinstance(call_kwargs["reply_markup"], ReplyKeyboardRemove)
+    assert isinstance(call_kwargs["reply_markup"], ReplyKeyboardMarkup)
 
 
 @pytest.mark.asyncio
-async def test_cmd_start_sends_reply_keyboard_remove_when_no_image(
+async def test_cmd_start_sends_main_menu_keyboard_when_no_image(
     mock_message: MagicMock,
     mock_l10n_ru: MagicMock,
 ) -> None:
-    """Тест: /start отправляет ReplyKeyboardRemove даже когда нет welcome image."""
-    from aiogram.types import ReplyKeyboardRemove
+    """Тест: /start отправляет ReplyKeyboardMarkup даже без welcome image."""
+    from aiogram.types import ReplyKeyboardMarkup
+
+    from src.config.yaml_config import MainMenuButtonConfig, MainMenuConfig
 
     # Мокируем legal config — отключаем проверку согласия
     mock_legal_config = MagicMock()
     mock_legal_config.enabled = False
+
+    # Конфиг главного меню с кнопками
+    menu_config = MainMenuConfig(
+        enabled=True,
+        buttons=[
+            MainMenuButtonConfig(text="📝 Тест", command="chatgpt"),
+        ],
+        columns=1,
+    )
 
     with (
         patch("src.bot.handlers.start.DatabaseSession") as mock_session_cls,
@@ -709,6 +733,7 @@ async def test_cmd_start_sends_reply_keyboard_remove_when_no_image(
         patch("src.bot.handlers.start.yaml_config") as mock_yaml_config,
     ):
         mock_yaml_config.legal = mock_legal_config
+        mock_yaml_config.main_menu = menu_config
 
         mock_session = AsyncMock()
         mock_session_cls.return_value.__aenter__.return_value = mock_session
@@ -729,11 +754,11 @@ async def test_cmd_start_sends_reply_keyboard_remove_when_no_image(
 
         await cmd_start(mock_message, mock_l10n_ru)
 
-    # Проверяем что был вызов answer с ReplyKeyboardRemove
+    # Проверяем что был вызов answer с ReplyKeyboardMarkup
     mock_message.answer.assert_called_once()
     call_kwargs = mock_message.answer.call_args[1]
     assert "reply_markup" in call_kwargs
-    assert isinstance(call_kwargs["reply_markup"], ReplyKeyboardRemove)
+    assert isinstance(call_kwargs["reply_markup"], ReplyKeyboardMarkup)
 
 
 # ==============================================================================
