@@ -12,7 +12,8 @@ Telegram Stars обрабатываются через aiogram handlers,
 
 from src.api.admin import router as admin_router
 from src.api.health import router as health_router
+from src.api.max import router as max_router
 from src.api.root import router as root_router
 from src.api.webhooks import router as webhooks_router
 
-__all__ = ["admin_router", "health_router", "root_router", "webhooks_router"]
+__all__ = ["admin_router", "health_router", "max_router", "root_router", "webhooks_router"]

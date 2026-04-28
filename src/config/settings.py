@@ -28,6 +28,7 @@ from src.config.models import (
     DatabaseSettings,
     FSMSettings,
     LoggingSettings,
+    MaxSettings,
     PaymentsSettings,
     StripeSettings,
     TelegramLoggingSettings,
@@ -45,6 +46,7 @@ __all__ = [
     "DatabaseSettings",
     "FSMSettings",
     "LoggingSettings",
+    "MaxSettings",
     "PaymentsSettings",
     "Settings",
     "StripeSettings",
@@ -123,6 +125,7 @@ class Settings(BaseSettings):
     fsm: FSMSettings = FSMSettings()
     payments: PaymentsSettings = PaymentsSettings()
     channel: ChannelSettings = ChannelSettings()
+    max: MaxSettings = MaxSettings()
 
     # URL прокси-сервера для обхода блокировок (опционально).
     # Формат: http://host:port, https://host:port, socks5://host:port

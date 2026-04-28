@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from src.admin import setup_admin
 from src.api.admin import router as admin_router
 from src.api.health import router as health_router
+from src.api.max import router as max_router
 from src.api.root import router as root_router
 from src.api.telegram import router as telegram_router
 from src.api.webhooks import router as webhooks_router
@@ -82,6 +83,10 @@ def create_app() -> FastAPI:
     # Telegram webhook API: /api/telegram/webhook
     # Используется только в production mode (когда указан APP__DOMAIN)
     app.include_router(telegram_router)
+
+    # MAX webhook API: /api/max/webhook
+    # Используется для канала MAX если MAX__ENABLED=true
+    app.include_router(max_router)
 
     # Health check API: /health
     app.include_router(health_router)

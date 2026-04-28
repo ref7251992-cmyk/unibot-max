@@ -38,6 +38,8 @@ from src.bot.setup import setup_bot
 from src.bot.webhook import normalize_domain, remove_webhook, setup_webhook
 from src.db.base import get_engine
 from src.db.migrations import check_migrations
+from src.max.client import MaxAPIClient
+from src.max.service import MaxBotService
 from src.scheduler import create_scheduler, start_scheduler, stop_scheduler
 from src.services.ai_service import AIService, create_ai_service
 from src.utils.i18n import init_localization
@@ -84,6 +86,8 @@ class ApplicationLifecycle:
 
         # AI-сервис (для передачи в setup_bot)
         self._ai_service: AIService | None = None
+        self._max_client: MaxAPIClient | None = None
+        self._max_service: MaxBotService | None = None
 
     async def startup(self, app: FastAPI) -> None:
         """Выполнить startup приложения.
@@ -121,6 +125,7 @@ class ApplicationLifecycle:
         # Сохраняем bot и dp в app.state для доступа из API endpoints
         app.state.bot = self.bot
         app.state.dp = self.dp
+        app.state.max_service = None
 
         # === ПАРАЛЛЕЛЬНАЯ ИНИЦИАЛИЗАЦИЯ ===
         # Запускаем независимые операции параллельно для ускорения startup
@@ -131,6 +136,7 @@ class ApplicationLifecycle:
             # Development: polling mode с максимальной параллелизацией
             await self._startup_development(app)
 
+        await self._init_max_components(app)
         logger.info("✅ Приложение запущено успешно")
 
     async def _startup_production(self, app: FastAPI) -> None:
@@ -318,7 +324,43 @@ class ApplicationLifecycle:
             await self.bot.session.close()
             logger.debug("Bot session закрыта")
 
+        if self._max_client is not None:
+            await self._max_client.close()
+            logger.debug("MAX client session закрыта")
+
         logger.info("✅ Приложение остановлено")
+
+    async def _init_max_components(self, app: FastAPI) -> None:
+        """Инициализировать компоненты канала MAX, если он включен."""
+        if not self.settings.max.is_configured:
+            logger.info(
+                "MAX канал отключён (MAX__ENABLED=false или не указан MAX__TOKEN)"
+            )
+            return
+
+        if self._ai_service is None:
+            logger.warning("MAX канал не инициализирован: AIService ещё не готов")
+            return
+
+        max_token = self.settings.max.token
+        if max_token is None:
+            logger.warning("MAX канал не инициализирован: не найден MAX__TOKEN")
+            return
+
+        self._max_client = MaxAPIClient(
+            token=max_token.get_secret_value(),
+            api_base_url=self.settings.max.api_base_url,
+            send_message_path=self.settings.max.send_message_path,
+            timeout_seconds=self.settings.max.request_timeout_seconds,
+        )
+        self._max_service = MaxBotService(
+            sender=self._max_client,
+            ai_service=self._ai_service,
+            default_model_key=self.settings.max.default_chat_model,
+            support_contact=self.yaml_config.support.contact,
+        )
+        app.state.max_service = self._max_service
+        logger.info("✅ MAX канал инициализирован")
 
     async def _init_bot(self) -> None:
         """Создать Bot instance."""

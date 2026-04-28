@@ -18,6 +18,26 @@ class BotSettings(BaseModel):
     token: SecretStr
 
 
+class MaxSettings(BaseModel):
+    """Настройки канала MAX для MVP-аналога бота.
+
+    Канал отключён по умолчанию, чтобы не влиять на существующий Telegram-поток.
+    Для включения нужно явно задать MAX__ENABLED=true и MAX__TOKEN.
+    """
+
+    enabled: bool = False
+    token: SecretStr | None = None
+    api_base_url: str = "https://platform-api.max.ru"
+    send_message_path: str = "/messages"
+    default_chat_model: str | None = None
+    request_timeout_seconds: float = 10.0
+
+    @property
+    def is_configured(self) -> bool:
+        """Проверить, можно ли запускать интеграцию MAX."""
+        return self.enabled and self.token is not None
+
+
 class DatabaseSettings(BaseModel):
     """Настройки базы данных.
 
